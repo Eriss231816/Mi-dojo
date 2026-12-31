@@ -1,0 +1,95 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi Dojo</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1d4f91">
+<style>
+:root{--bg:#f2f4f6;--card:#fff;--ink:#132238;--mut:#5b6777;--ac:#1d4f91;--on:#fff;--line:#d5dbe3;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1724;--card:#182436;--ink:#eef2f7;--mut:#a5b2c4;--ac:#7fb0f5;--on:#0f1724;--line:#2c3b52;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 90px}
+main{max-width:520px;margin:auto}h1{font-size:1.6rem;margin:18px 0 6px}h2{font-size:1.1rem;margin:22px 0 8px}
+.belt{height:26px;border-radius:4px;border:1px solid var(--line);position:relative}.belt:after{content:"";position:absolute;right:28px;top:0;bottom:0;width:34px;background:#111}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 14px;margin:8px 0}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+input[type=number]{width:90px}input[type=text]{width:100%}input[type=checkbox]{width:24px;height:24px;accent-color:var(--ac)}
+button{cursor:pointer}.pri{background:var(--ac);color:var(--on);border:0;width:100%;padding:13px;margin-top:10px;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;padding:16px;color:var(--mut)}nav button.on{color:var(--ac);font-weight:700}
+.mut{color:var(--mut);font-size:.9rem}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Mi Dojo</h1><div class="belt" id="belt"></div><p class="mut" id="beltTxt"></p>
+
+<section id="hoy">
+<h2>Cuerpo</h2><div class="card">
+<label>Entrené hoy <select id="tipo"><option value="">No</option><option>Fuerza</option><option>Judo</option><option>Carrera</option><option>Descanso activo</option></select></label>
+<label>Vasos de agua <input type="number" id="agua" min="0"></label>
+<label>Proteína en cada comida <input type="checkbox" id="prot"></label>
+<label>Comí fruta y verdura <input type="checkbox" id="fruta"></label></div>
+<h2>Descanso y mente</h2><div class="card">
+<label>Horas de sueño <input type="number" id="sueno" min="0" max="24" step="0.5"></label>
+<label>Horas de pantalla <input type="number" id="pantalla" min="0" max="24" step="0.5"></label>
+<label>Ánimo <select id="animo"><option value="">Elegir</option><option>Muy bajo</option><option>Bajo</option><option>Normal</option><option>Bien</option><option>Muy bien</option></select></label>
+<label><span class="n1"></span> <input type="checkbox" id="r1"></label>
+<label><span class="n2"></span> <input type="checkbox" id="r2"></label></div>
+<h2>Propósito y conexión</h2><div class="card">
+<label><input type="text" id="logro" placeholder="Un logro de hoy"></label>
+<label><input type="text" id="pend" placeholder="Pendientes"></label>
+<label>Conviví sin celular <input type="checkbox" id="con"></label></div>
+<button class="pri" id="save">Guardar mi día</button><p class="mut" id="msg" role="status"></p>
+</section>
+
+<section id="rutina" hidden>
+<p class="mut">3 días no seguidos. Calienta 8 min. Descansa 90 s entre series y deja 2 repeticiones de reserva. Si algo duele, para.</p>
+<select id="dia"><option value="0">Día A</option><option value="1">Día B</option><option value="2">Día C</option></select>
+<div class="card" id="ejs"></div><button class="pri" id="saveR">Guardar entrenamiento</button><p class="mut" id="msgR" role="status"></p>
+<p class="mut">Cuando completes el máximo en todas las series, haz la bajada más lenta o agrega libros a la mochila.</p>
+</section>
+
+<section id="prog" hidden>
+<h2>Rachas y contadores</h2><div class="card" id="stats"></div>
+<h2>Últimos 7 días</h2><div class="card" id="hist"></div>
+<h2>Nombra tus retos</h2><p class="mut">Se guardan solo en este celular.</p>
+<div class="card"><label><input type="text" id="t1"></label><label><input type="text" id="t2"></label></div>
+<h2>Respaldo</h2><button id="exp">Descargar respaldo</button> <p class="mut">Restaurar: <input type="file" id="imp" accept=".json"></p>
+</section>
+</main>
+<nav><button data-t="hoy" class="on">Hoy</button><button data-t="rutina">Rutina</button><button data-t="prog">Progreso</button></nav>
+<script>
+const $=id=>document.getElementById(id),KEY='midojo';
+let db={dias:{},series:{},n:['Día sin reto 1','Día sin reto 2']};
+try{db={...db,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}};
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const atras=i=>{const d=new Date();d.setDate(d.getDate()-i);return iso(d)};
+const F=['tipo','agua','prot','fruta','sueno','pantalla','animo','r1','r2','logro','pend','con'];
+let hoy=atras(0);
+function cargar(){const d=db.dias[hoy]||{};F.forEach(f=>{const e=$(f);e.type=='checkbox'?e.checked=!!d[f]:e.value=d[f]??''})}
+function racha(ok){let i=ok(db.dias[atras(0)])?0:1,n=0;while(ok(db.dias[atras(i)])){n++;i++}return n}
+const total=ok=>Object.values(db.dias).filter(ok).length;
+function fila(box,a,b){const l=document.createElement('label'),x=document.createElement('span'),y=document.createElement('b');x.textContent=a;y.textContent=b;l.append(x,y);$(box).append(l)}
+function pintar(){
+ const t=Object.keys(db.dias).length,C=[['blanco','#fff',0],['amarillo','#f4d03f',7],['naranja','#e67e22',21],['verde','#2e8b57',45],['azul','#2563b0',75],['marrón','#7a4a28',120],['negro','#222',180]];
+ let i=C.findLastIndex(c=>t>=c[2]);$('belt').style.background=C[i][1];
+ $('beltTxt').textContent=`Cinturón ${C[i][0]}, ${t} días registrados`+(C[i+1]?`. Faltan ${C[i+1][2]-t} para el ${C[i+1][0]}.`:'.');
+ document.querySelector('.n1').textContent=db.n[0];document.querySelector('.n2').textContent=db.n[1];$('t1').value=db.n[0];$('t2').value=db.n[1];
+ $('stats').textContent='';
+ const semana=[0,1,2,3,4,5,6].filter(i=>['Fuerza','Judo','Carrera'].includes(db.dias[atras(i)]?.tipo)).length;
+ fila('stats','Entrenamientos en 7 días',semana);
+ fila('stats','Entrenamientos totales',total(d=>['Fuerza','Judo','Carrera'].includes(d.tipo)));
+ [['Sueño de 7 h o más',d=>+d?.sueno>=7],[db.n[0],d=>!!d?.r1],[db.n[1],d=>!!d?.r2]].forEach(([n,ok])=>fila('stats',n,`racha ${racha(ok)}, total ${total(d=>ok(d))}`));
+ $('hist').textContent='';
+ for(let k=0;k<7;k++){const d=db.dias[atras(k)];if(d)fila('hist',atras(k).slice(5),`sueño ${d.sueno||'?'} h, pantalla ${d.pantalla||'?'} h, ${d.animo||'sin ánimo'}`)}
+}
+const R=[[['Lagartijas','3 × 8-15'],['Sentadilla lenta','3 × 12-20'],['Remo con mochila','3 × 10-15'],['Puente de glúteo','3 × 12-20'],['Plancha (segundos)','3 × 30-60']],
+[['Sentadilla búlgara','3 × 8-12 por pierna'],['Flexión pica (hombro)','3 × 6-12'],['Remo con mochila a una mano','3 × 10-15'],['Peso muerto a una pierna','3 × 8-12'],['Elevación de piernas','3 × 8-15']],
+[['Lagartijas declinadas','3 × 6-12'],['Zancadas','3 × 10-15 por pierna'],['Remo con mochila, pausa arriba','3 × 8-12'],['Fondos en silla firme','3 × 8-12'],['Plancha lateral (segundos)','3 × 20-40']]];
+function rutina(){const k=$('dia').value;$('ejs').textContent='';R[k].forEach(([n,r],j)=>{const l=document.createElement('label'),s=document.createElement('span'),i=document.createElement('input');s.textContent=`${n}, ${r}`;i.type='text';i.style.width='110px';i.placeholder='12,10,9';const prev=Object.entries(db.series).filter(([f,v])=>f.endsWith('_'+k)&&v[j]).sort().pop();if(prev){const m=document.createElement('small');m.className='mut';m.textContent=` (antes: ${prev[1][j]})`;s.append(m)}l.append(s,i);$('ejs').append(l)})}
+$('dia').onchange=rutina;
+$('save').onclick=()=>{hoy=atras(0);const d={};F.forEach(f=>{const e=$(f);d[f]=e.type=='checkbox'?e.checked:e.value});db.dias[hoy]=d;$('msg').textContent=store()?'Día guardado.':'No se pudo guardar. Revisa que no estés en modo incógnito.';pintar()};
+$('saveR').onclick=()=>{const v=[...$('ejs').querySelectorAll('input')].map(i=>i.value);if(!v.some(Boolean)){$('msgR').textContent='Anota al menos un ejercicio.';return}const f=atras(0);db.series[f+'_'+$('dia').value]=v;db.dias[f]={...db.dias[f],tipo:'Fuerza'};const ok=store();cargar();rutina();pintar();$('msgR').textContent=ok?'Entrenamiento guardado.':'No se pudo guardar.'};
+['t1','t2'].forEach((id,i)=>$(id).onchange=()=>{db.n[i]=$(id).value||`Día sin reto ${i+1}`;store();pintar()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b));['hoy','rutina','prog'].forEach(s=>$(s).hidden=s!=b.dataset.t)});
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='midojo-respaldo.json';a.click()};
+$('imp').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!x.dias)throw 0;db={...db,...x};store();cargar();rutina();pintar()}catch(err){alert('Ese archivo no es un respaldo de Mi Dojo.')}};
+cargar();rutina();pintar();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
